@@ -4,20 +4,24 @@
 
 # Impact 80 customizer
 
-Lighting, keys, macros and live effects for the PMOKEY / WOBKEY Impact 80 keyboard, in one Windows app.
+Lighting, keys, macros and live effects for the PMOKEY / WOBKEY Impact 80 keyboard, in one small Windows app written in Rust.
 
-[Features](#features) · [Get started](#get-started) · [Safety](#what-it-writes-to-your-keyboard) · [Development](#development)
+[Features](#features) · [Get started](#get-started) · [Speed](#speed) · [Safety](#what-it-writes-to-your-keyboard) · [Development](#development)
 
 <br>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/lighting-dark.png">
-  <img src="docs/lighting-light.png" alt="The Lighting page: a picture of the keyboard in its current colors, with presets, effect, brightness, speed and a color picker">
+  <img src="docs/lighting-light.png" alt="The Lighting page: a 3D model of the keyboard in its current colors, with presets, effect, brightness, speed and a color picker">
 </picture>
 
 </div>
 
 ## Features
+
+### Your keyboard in 3D
+
+The keyboard on screen shows the lighting as you change it. Drag to turn it, or click the keys, the light bar or the side to pick which light to change. Choose the version you own: Ultra Black, Sunset, Forest or Mist.
 
 ### Lights that follow your music and screen
 
@@ -66,16 +70,18 @@ Record keystrokes with or without your timing, or build a macro from text, keys 
 
 You need Windows and an Impact 80 with its **VIA firmware**, connected by USB cable and set to USB mode. Wireless modes cannot be configured.
 
-There is no ready-made download yet, so build the installer with [Node.js](https://nodejs.org):
+There is no ready-made download yet, so build the installer with [Rust](https://rust-lang.org/tools/install) and [Node.js](https://nodejs.org). No C++ build tools are needed.
 
 ```powershell
 git clone https://github.com/Jezerwel/impact80-customizer.git
 cd impact80-customizer/app
-npm install
-npm run build
+npm ci
+../rust/build.ps1 -Installer
 ```
 
-Then run `app/dist/Impact80-Customizer-Setup.exe`. The installer is not signed, so Windows may show a warning.
+Then run `rust/dist/Impact80-Customizer-Setup.exe`. The installer is not signed, so Windows may show a warning. It replaces version 2 and uses the same settings.
+
+Overlay programs such as RivaTuner Statistics Server (part of MSI Afterburner) can crash the browser engine that draws the window. The app reopens its page when that happens, and your lights keep running. Only macro steps you had not saved are lost.
 
 ## What it writes to your keyboard
 
@@ -88,11 +94,30 @@ Then run `app/dist/Impact80-Customizer-Setup.exe`. The installer is not signed, 
 
 The app never sends the reset or firmware-update commands. It only talks to the Impact 80 (USB ID `36B0:309F`, VIA protocol 12).
 
+## Speed
+
+Version 2 was built with Electron, version 3 with Rust. Both show the same interface and were measured on the same PC and keyboard with `tests/bench.mjs`.
+
+| | Electron (2.0) | Rust (3.0) |
+| --- | --- | --- |
+| Lights react to a sound | 35 ms | **8 ms** |
+| Light updates per second with music sync | 19 | **34** |
+| Color change reaches the keyboard | 2 ms | 2 ms |
+| Start until the keyboard is connected | **0.71 s** | 0.86 s |
+| Memory, closed to the tray with music sync | 386 MB | **60 MB** |
+| Memory, started hidden with Windows | 283 MB | **57 MB** |
+| Memory, window open | **277 MB** | 296 MB |
+| Installer | 107.6 MB | **1.0 MB** |
+| Installed size | 310 MB | **1.4 MB** |
+
+Times are medians. Memory is the private memory of all the app's processes. A color change takes 2 ms in both because the USB connection to the keyboard sets that limit. The Rust version opens slightly slower and needs about as much memory while its window is open, because Windows' own browser engine draws the window. One minute after you close the window, that engine is unloaded and only the small Rust program keeps running.
+
 ## Development
 
 | Folder | Contents |
 | --- | --- |
-| `app/` | The Electron app. `app/js/` holds the interface, the lighting engine and the keyboard connection. |
+| `rust/` | The app: keyboard connection, lighting engine, music and screen capture, tray and window. |
+| `app/` | The interface, in `app/js/` and `app/style.css`, and the earlier Electron version that also uses it. |
 | `tests/` | Checks and a speed test that drive the built app on a real keyboard. |
 | `impact80.html` | An earlier single-page version for Chrome and Edge. No installation needed. |
 
@@ -101,8 +126,8 @@ The app never sends the reset or firmware-update commands. It only talks to the 
 
 ```powershell
 node tests/beat.cjs tests/beat.wav
-node tests/lights.mjs "app/dist/win-unpacked/Impact 80 customizer.exe" --test-run tests/data
-node tests/features.mjs "app/dist/win-unpacked/Impact 80 customizer.exe" --test-run tests/data
+node tests/lights.mjs "rust/dist/app/Impact 80 customizer.exe" --test-run tests/data
+node tests/features.mjs "rust/dist/app/Impact 80 customizer.exe" --test-run tests/data
 ```
 
 ## About

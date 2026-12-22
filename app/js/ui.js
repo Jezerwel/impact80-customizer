@@ -11,15 +11,48 @@ async function act(fn) { if (acting) return; acting = true; try { await fn(); } 
 const pressed = (list, on, attr = 'aria-pressed') => { for (const b of list) on(b) ? b.setAttribute(attr, true) : attr === 'aria-pressed' ? b.setAttribute(attr, false) : b.removeAttribute(attr); };
 const zoneList = ids => new Intl.ListFormat('en').format(ZONES.filter(z => ids.includes(z.id)).map(z => z.name));
 
-function boardHtml(tag, cell) {
-  const u = 100 / 19.1, v = 100 / 7.1;
-  return BOARD.map(([y, x, w, r, c]) => { const k = cell(r, c); return `<${tag} class="k ${k.cls ?? ''}" ${k.attr ?? ''} style="left:${(x + .46) * u}%;top:${(y + .46) * v}%;width:${(w - .07) * u}%;height:${.93 * v}%;--x:${x}">${esc(k.text ?? '')}</${tag}>`; }).join('');
+// A keyboard picture. The keys are made once and then updated, so a cap can move when its state changes.
+function paintBoard(el, tag, cell) {
+  if (!el.querySelector('.k')) {
+    const u = 100 / CASE.w, v = 100 / CASE.h;
+    el.insertAdjacentHTML('beforeend', BOARD.map(([y, x, w]) => `<${tag} class="k" style="left:${(x + CASE.x + .035) * u}%;top:${(y + CASE.y + .035) * v}%;width:${(w - .07) * u}%;height:${.93 * v}%;--x:${x}"><span></span></${tag}>`).join(''));
+  }
+  el.querySelectorAll('.k').forEach((k, i) => {
+    const [, , , r, c] = BOARD[i], { text = '', attr = {}, cls = {} } = cell(r, c), cap = k.firstElementChild;
+    if (cap.textContent !== text) cap.textContent = text;
+    for (const n in attr) if (k.getAttribute(n) !== String(attr[n])) k.setAttribute(n, attr[n]);
+    for (const n in cls) k.classList.toggle(n, cls[n]);
+  });
 }
+const legend = (l, r, c) => { const n = map.length ? label(map[at(l, r, c)]) : ''; return SHORT[n] ?? n; };
+// The filled part of a slider cannot be styled from its value alone.
+const fillSliders = () => { for (const s of document.querySelectorAll('input[type=range]')) s.style.setProperty('--f', (s.value - s.min) / (s.max - s.min) * 100 + '%'); };
+addEventListener('input', fillSliders);
 
 /* ---------- lighting ---------- */
+const glow = id => { const q = lights.base[id], rainbow = !!q.fx && zone(id).noColor.includes(q.fx); return { rainbow, p: q.fx ? (q.bright / 160) ** .7 : 0, color: rainbow ? '#c86bff' : css(q.color) }; };
+// Each page shows the same 3D keyboard: with your lights, with the selected key, or with the tested keys lit.
+const POSES = { light: ['stage', { yaw: -.23, pitch: .84, fill: .9, free: true, front: true }], map: ['map-stage', { yaw: 0, pitch: 1.08, fill: .94 }], test: ['test-stage', { yaw: 0, pitch: 1.0, fill: .94 }] };
+const ARROWS = { Up: '↑', Down: '↓', Left: '←', Right: '→' };
+let sweep = 0;
+function draw3d() {
+  if (!POSES[page] || !lights.base) return;
+  const [el, pose] = POSES[page], b = glow('back'), l = glow('logo'), s = glow('side'), off = { color: '#000000', p: 0 }, testing = page === 'test', plain = page !== 'light', L = page === 'map' ? layer : 0;
+  board3d.mount($(el), pose);
+  board3d.set({
+    id: cfg.look, texts: BOARD.map(([, , , r, c]) => { const t = legend(L, r, c); return ARROWS[t] ?? t; }), sweep: performance.now() < sweep, logo: testing ? off : l, side: plain ? off : s, mean: testing ? off : b,
+    back: BOARD.map(([, x, , r, c]) => {
+      if (testing) { const i = r * COLS + c; return { color: test.twice[map[at(0, r, c)]] ? '#ff2a1f' : '#35e07a', p: test.seen.has(i) ? 1 : 0, down: test.down.has(i) }; }
+      return { color: b.rainbow ? css([Math.round(x / 19 * 217), 255]) : b.color, p: b.p, selected: page === 'map' && at(L, r, c) === sel };
+    }),
+  });
+}
+$('looks').onclick = e => { const b = e.target.closest('[data-look]'); if (b) { cfg.look = b.dataset.look; persist(); drawLight(); } };
 const DOTS = [['Red', 0, 255], ['Orange', 18, 255], ['Yellow', 42, 255], ['Green', 85, 255], ['Cyan', 128, 255], ['Blue', 170, 255], ['Purple', 190, 255], ['Pink', 220, 255], ['Warm white', 24, 90], ['White', 0, 0]];
 let zid = 'back';
-$('preview').innerHTML = `<div class="strip"></div>` + boardHtml('div', () => ({})) + `<button class="logo" style="left:${15.75 / .191}%;top:${3.72 / .071}%;width:${2.9 / .191}%;height:${.93 / .071}%">Logo</button>`;
+$('preview').innerHTML = `<div class="glow"></div><div class="case"></div><div class="strip"></div><button class="logo" aria-label="Logo light" style="left:${(CASE.bar[0] + CASE.x - .1) / CASE.w * 100}%;top:${(CASE.y + CASE.bar[1] - .35) / CASE.h * 100}%;width:${1.2 / CASE.w * 100}%;height:${.7 / CASE.h * 100}%"></button>`;
+$('looks').innerHTML = Object.entries(LOOKS).map(([id, l]) => `<button data-look="${id}" title="${l.name}" aria-label="${l.name}" style="--a:${l.case};--b:${l.accent ?? l.rows[2]}"></button>`).join('');
+paintBoard($('preview'), 'div', () => ({}));
 $('zone').innerHTML = ZONES.map(z => `<button data-z="${z.id}">${z.name}</button>`).join('');
 $('color').innerHTML = `<div class="pad" id="pad" tabindex="0" role="slider" aria-label="Color. Left and right change the hue, up and down change the strength." aria-valuemin="0" aria-valuemax="255"><i></i></div>
   <div class="dots" id="dots">${DOTS.map(([n, h, s]) => `<button title="${n}" aria-label="${n}" data-h="${h}" data-s="${s}" style="background:${css([h, s])}"></button>`).join('')}<input type="text" id="hex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Hex color"></div>`;
@@ -39,13 +72,14 @@ function drawLight() {
   pressed($('dots').querySelectorAll('button'), b => +b.dataset.s === v.color[1] && (!v.color[1] || +b.dataset.h === v.color[0]));
 
   // The picture shows color and brightness, not the movement of an effect.
-  const look = id => { const q = lights.base[id], rainbow = q.fx && zone(id).noColor.includes(q.fx), p = q.fx && q.bright ? 25 + q.bright / 160 * 75 : 0; return { rainbow, p: p + '%', color: css(q.color) }; };
-  const put = (el, o) => { for (const k in o) el.style.setProperty(k, o[k]); }, b = look('back'), l = look('logo'), s = look('side');
-  put($('preview'), { '--p': b.p, '--lit': b.rainbow ? 'initial' : b.color });
+  const put = (el, o) => { for (const k in o) el.style.setProperty(k, o[k]); }, b = glow('back'), l = glow('logo'), s = glow('side'), pc = q => (q.p ? 25 + q.p * 75 : 0) + '%';
+  put($('preview'), { '--p': pc(b) });
   for (const k of $('preview').querySelectorAll('.k')) k.style.setProperty('--lit', b.rainbow ? `hsl(${k.style.getPropertyValue('--x') * 19} 90% 58%)` : b.color);
-  put($('preview').querySelector('.logo'), { '--p': l.p, '--lit': l.rainbow ? '#c86bff' : l.color, '--on': parseFloat(l.p) > 45 ? '#000' : '#fff' });
-  put($('preview').querySelector('.strip'), { '--p': s.p, '--fill': s.rainbow ? 'linear-gradient(90deg,#f44,#fc3,#4d6,#3cf,#66f,#f4c)' : s.color });
-
+  put($('preview').querySelector('.logo'), { '--p': pc(l), '--lit': l.color });
+  for (const n of ['.strip', '.glow']) put($('preview').querySelector(n), { '--p': pc(s), '--fill': s.rainbow ? 'linear-gradient(90deg,#f44,#fc3,#4d6,#3cf,#66f,#f4c)' : s.color });
+  pressed($('looks').children, b => b.dataset.look === cfg.look);
+  if (page === 'light') draw3d();
+  fillSliders();
   $('revert').disabled = sameLight(lights.base, lights.saved);
   const cur = cfg.presets.find(p => p.id === cfg.current), exact = cur && sameLight(cur.light, lights.base);
   $('presets').innerHTML = cfg.presets.map(p => `<button class="preset" data-p="${p.id}" aria-pressed="${p === cur && exact}"><span>${ZONES.map(({ id, noColor }) => { const q = p.light[id]; return `<i style="display:inline-block;background:${!q.fx || !q.bright ? '#333' : noColor.includes(q.fx) ? 'linear-gradient(90deg,#f44,#fc3,#3cf,#f4c)' : css(q.color)}"></i>`; }).join('')}</span>${esc(p.name)}</button>`).join('')
@@ -66,7 +100,7 @@ function drawCover() {
   $('now').textContent = t || (auto.isNight() ? 'Night dimming starts when you leave this window.' : 'Your own lighting is showing.');
 }
 $('zone').onclick = e => { const b = e.target.closest('[data-z]'); if (b) { zid = b.dataset.z; drawLight(); } };
-$('preview').onclick = e => { zid = e.target.closest('.logo') ? 'logo' : e.target.closest('.k') ? 'back' : 'side'; drawLight(); };
+$('stage').onclick = e => { zid = e.target.closest('.logo') ? 'logo' : e.target.closest('.k') ? 'back' : 'side'; drawLight(); };
 const setLight = (f, v) => lights.set(zid, f, v).catch(fail);
 for (const f of ['fx', 'bright', 'speed']) $(f).oninput = e => setLight(f, +e.target.value);
 {
@@ -90,7 +124,11 @@ function askName(title, value = '') {
   $('ask-title').textContent = title; $('ask-value').value = value; $('ask').returnValue = ''; $('ask').showModal(); $('ask-value').select();
   return new Promise(ok => { $('ask').onclose = () => ok($('ask').returnValue === 'ok' && $('ask-value').value.trim()); });
 }
-function usePreset(id) { const p = cfg.presets.find(p => p.id === id); if (!p || !lights.base) return; cfg.current = id; lights.setAll(p.light).catch(fail); }
+function usePreset(id) {
+  const p = cfg.presets.find(p => p.id === id); if (!p || !lights.base) return;
+  sweep = performance.now() + 150;   // the new colors run across the keyboard; sliders skip this, they have to follow the hand
+  cfg.current = id; lights.setAll(p.light).catch(fail);
+}
 function presetsChanged() { persist(); drawLight(); drawAuto(); drawTray(); }
 $('presets').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -113,7 +151,7 @@ function drawLive() {
   $('music-go').textContent = live.mode === 'music' ? 'Stop' : 'Start'; $('screen-go').textContent = live.mode === 'screen' ? 'Stop' : 'Start';
   for (const k of ['source', 'style', 'color', 'gain', 'floor']) $('m-' + k).value = cfg.music[k];
   $('m-gainv').textContent = cfg.music.gain; $('m-floorv').textContent = cfg.music.floor + '%';
-  $('m-color-row').hidden = cfg.music.style === 'beat' || cfg.music.style === 'flow';
+  fillSliders(); $('m-color-row').hidden = cfg.music.style === 'beat' || cfg.music.style === 'flow';
   $('s-bright').value = cfg.screen.bright; $('resume').checked = cfg.live.resume;
   for (const [id, c] of [['m-zones', cfg.music], ['s-zones', cfg.screen]]) for (const i of $(id).querySelectorAll('input')) i.checked = c.zones.includes(i.value);
   drawCover();
@@ -138,7 +176,7 @@ function drawAuto() {
   $('night-from').value = cfg.night.from; $('night-to').value = cfg.night.to; $('night-level').value = cfg.night.level; $('night-levelv').textContent = cfg.night.level + '%';
   $('away-lock').checked = cfg.away.lock; $('away-idle').checked = cfg.away.idle; $('away-min').value = cfg.away.minutes;
   $('mic-zone').value = cfg.mic.zone; $('mic-color').value = css(cfg.mic.color); $('t-min').value = cfg.timer.minutes; $('t-color').value = css(cfg.timer.color);
-  drawTimer();
+  fillSliders(); drawTimer();
 }
 function drawTimer() {
   const s = Math.ceil((auto.timerEnd - Date.now()) / 1000);
@@ -169,9 +207,8 @@ setInterval(() => auto.tick(), 15000);
 let map = [], layer = 0, sel = null, mods = 0, undo = [], capturing = false, shownGroup = GROUPS[0].name;
 const at = (l, r, c) => (l * ROWS + r) * COLS + c;
 async function readMap() {
-  const out = [], total = CELLS * 2;
-  for (let o = 0; o < total; o += 28) { const n = Math.min(28, total - o), r = await send([0x12, o >> 8, o & 255, n], 4); out.push(...r.slice(4, 4 + n)); }
-  return Array.from({ length: CELLS }, (_, i) => out[i * 2] << 8 | out[i * 2 + 1]);
+  const b = await readBlock(0x12, CELLS * 2);
+  return Array.from({ length: CELLS }, (_, i) => b[i * 2] << 8 | b[i * 2 + 1]);
 }
 async function writeKeys(changes) {
   const done = [];
@@ -187,9 +224,9 @@ async function writeKeys(changes) {
 $('layers').innerHTML = ['Windows', 'Mac', 'Windows + Fn', 'Mac + Fn'].map((n, i) => `<button data-l="${i}">${n}</button>`).join('');
 function drawKeys() {
   if (!map.length) return;
-  const focus = document.activeElement?.closest('#board [data-i]')?.dataset.i;
-  $('board').innerHTML = boardHtml('button', (r, c) => { const i = at(layer, r, c), n = label(map[i]); return { text: SHORT[n] ?? n, attr: `data-i="${i}" title="${esc(n)}" aria-label="${esc(n)}" aria-pressed="${i === sel}"` }; });
-  if (focus) $('board').querySelector(`[data-i="${focus}"]`)?.focus();
+  paintBoard($('preview'), 'div', (r, c) => ({ text: legend(0, r, c) }));
+  paintBoard($('board'), 'button', (r, c) => { const i = at(layer, r, c), n = label(map[i]); return { text: legend(layer, r, c), attr: { 'data-i': i, title: n, 'aria-label': n, 'aria-pressed': i === sel } }; });
+  draw3d();
   pressed($('layers').children, b => +b.dataset.l === layer);
   $('picker').hidden = sel === null; $('hint').hidden = sel !== null;
   if (sel !== null) $('picked').textContent = 'Selected: ' + (label(map[sel]));
@@ -230,6 +267,7 @@ function drawMacros() {
   $('mac-list').innerHTML = macros.list.map((m, i) => `<button data-n="${i}" ${i === mac ? 'aria-current="true"' : ''}><b>Macro ${i + 1}</b><span>${esc(m.map(stepText).join(', ') || 'Empty')}</span></button>`).join('');
   $('mac-name').textContent = 'Macro ' + (mac + 1);
   $('mac-steps').innerHTML = steps.map((s, i) => `<button data-s="${i}" aria-pressed="${i === step}">${esc(stepText(s))}</button>`).join('') + (step === null ? '' : '<button data-del>Remove step</button>') || `<p>${rec ? 'Press the keys now.' : 'No steps yet.'}</p>`;
+  host.keep?.(dirty || !!rec);
   $('mac-save').disabled = !dirty || used > macros.size || !!rec; $('mac-revert').disabled = !dirty || !!rec; $('mac-clear').disabled = !steps.length;
   $('mac-rec').textContent = rec ? 'Stop recording' : 'Record keys';
 }
@@ -270,7 +308,8 @@ function drawTest() {
   const count = BOARD.filter(([, , , r, c]) => test.seen.has(r * COLS + c)).length, bad = Object.entries(test.twice);
   $('test-go').textContent = test.on ? 'Stop test' : 'Start test';
   $('test-text').textContent = test.on ? `Press every key once. ${count} of ${BOARD.length} keys worked so far. Shortcuts are paused, so use the mouse to stop.` : count ? `${count} of ${BOARD.length} keys worked.` : 'Find keys that do not respond or that type twice.';
-  $('tester').innerHTML = boardHtml('div', (r, c) => { const i = r * COLS + c, n = map.length ? label(map[at(0, r, c)]) : ''; return { text: SHORT[n] ?? n, cls: [test.down.has(i) && 'down', test.seen.has(i) && 'seen', test.twice[map[at(0, r, c)]] && 'twice'].filter(Boolean).join(' ') }; });
+  paintBoard($('tester'), 'div', (r, c) => { const i = r * COLS + c; return { text: legend(0, r, c), cls: { down: test.down.has(i), seen: test.seen.has(i), twice: !!test.twice[map[at(0, r, c)]] } }; });
+  if (page === 'test') draw3d();
   $('test-bad').textContent = bad.length ? `Typed twice from one press: ${bad.map(([k, n]) => `${label(+k)} (${n})`).join(', ')}. Try cleaning or swapping the switch.` : '';
 }
 async function runTest() {
@@ -347,41 +386,3 @@ $('nav').onclick = e => { const b = e.target.closest('[data-page]'); if (b) go(b
 $('backup').disabled = $('restore').disabled = true;
 function connected(on, text) { $('conn').textContent = text; $('backup').disabled = $('restore').disabled = !on; go(page); }
 
-async function open(d) {
-  if (dev) return;
-  try {
-    $('conn').textContent = 'Reading keyboard';
-    if (!d.opened) await d.open();
-    dev = d; d.addEventListener('inputreport', onReport);
-    const v = await send([1], 1);
-    if ((v[1] << 8 | v[2]) !== 12) throw new Error('This keyboard firmware is not supported');
-    map = await readMap(); undo = []; sel = null; await readMacros();
-    await lights.attach(); connected(true, 'Connected');
-  } catch (e) { d.removeEventListener('inputreport', onReport); dev = null; lights.sent = null; connected(false, 'Not connected'); say('Could not connect: ' + e.message); }
-}
-async function find() { const d = (await navigator.hid.getDevices()).find(usable); if (d) await open(d); return !!d; }
-$('connect').onclick = async () => {
-  if (await find()) return;
-  const d = (await navigator.hid.requestDevice({ filters: [{ vendorId: VID, productId: PID, usagePage: 0xFF60, usage: 0x61 }] }).catch(() => [])).find(usable);
-  if (d) open(d); else say('The keyboard was not found. Check the cable and USB mode.');
-};
-navigator.hid.addEventListener('disconnect', e => { if (e.device === dev) { dev.removeEventListener('inputreport', onReport); dev = null; lights.sent = null; connected(false, 'Not connected'); } });
-navigator.hid.addEventListener('connect', e => { if (usable(e.device)) open(e.device); });
-lights.onchange = drawLight;
-addEventListener('focus', () => { auto.tick(); lights.check = true; lights.kick().catch(() => {}); });
-addEventListener('blur', () => auto.tick());
-
-(async () => {
-  cfg = mergeSettings(await host.load()); if (!goodSettings(cfg)) cfg = { ...clone(DEFAULTS), base: goodLight(cfg.base) ? cfg.base : null, covering: cfg.covering === true };
-  host.on(async (type, value) => {
-    if (type === 'preset') usePreset(value);
-    else if (type === 'live-stop') live.stop();
-    else if (type === 'told-tray') { cfg.toldTray = true; persist(); }
-    else if (type === 'quit') { await live.stop(true); await lights.release().catch(() => {}); await persistNow(); host.quitReady(); }
-    else auto.event(type, value);
-  });
-  $('login').checked = await host.login();
-  const resume = cfg.live.resume && cfg.live.mode; cfg.live.mode = 'off';
-  go('light'); auto.watch(false); await find(); auto.tick();
-  if (resume && resume !== 'off') host.live(resume);
-})();

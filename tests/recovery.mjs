@@ -1,0 +1,11 @@
+// Crashes the browser engine on purpose, with the window open and closed, while music sync runs. Stores nothing on the keyboard.
+import { launch, ok, done, sleep } from './cdp.mjs'; import { execFileSync } from 'node:child_process';
+const [exe, data] = process.argv.slice(2), args = [`--user-data-dir=${data}`]; const first = await launch(exe, args); let a = first, quit = null; first.proc.on('exit', c => quit = c);
+const start = await a.js('return T.read()'); await a.js(`await host.live('music')`);
+const pages = async () => { try { return (await (await fetch('http://127.0.0.1:9333/json', { signal: AbortSignal.timeout(1000) })).json()).length; } catch { return 0; } };
+const crash = async () => { const v = await (await fetch('http://127.0.0.1:9333/json/version')).json(), w = new WebSocket(v.webSocketDebuggerUrl); await new Promise(r => w.onopen = r); const gone = new Promise(r => w.onclose = r); w.send('{"id":1,"method":"Browser.crash"}'); await Promise.race([gone, sleep(3000)]); a.close(); };
+for (const n of [1, 2]) { await crash(); const t = Date.now(); while (!await pages() && Date.now() - t < 6000) await sleep(20); ok('the page comes back by itself', await pages() > 0, `${Date.now() - t} ms`); await sleep(1500); a = await launch(exe, args); ok(`crash ${n} with the window open: the page is back`, a.ready === 'Connected' && await a.js('return document.visibilityState') === 'visible', `${Date.now() - t} ms`); ok('music sync kept running', await a.js('return live.mode') === 'music' && quit === null); }
+execFileSync('taskkill', ['/PID', String(first.proc.pid)], { stdio: 'ignore' }); await sleep(500); await crash(); await sleep(1500); ok('crash while closed: the window stays closed', await pages() === 0 && quit === null);
+a = await launch(exe, args); ok('opening it again works', a.ready === 'Connected' && await a.js('return live.mode') === 'music'); await a.js('await live.stop();await sleep(300)'); ok('lighting same as before', await a.js('return T.read()') === start); ok('no page errors', !a.errors.length, a.errors.join());
+a.js('host.quitReady()'); await Promise.race([first.exited, sleep(4000)]); ok('quits normally', quit === 0, String(quit)); if (quit === null) execFileSync('taskkill', ['/PID', String(first.proc.pid), '/T', '/F'], { stdio: 'ignore' }); done();
+

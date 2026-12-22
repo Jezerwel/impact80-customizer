@@ -28,11 +28,7 @@ function encodeMacros(list) {
   return out;
 }
 const typeable = t => /^[\t\n\x20-\x7e]*$/.test(t);
-async function readMacroBytes() {
-  const out = [];
-  for (let o = 0; o < macros.size; o += 28) { const n = Math.min(28, macros.size - o), r = await send([0x0E, o >> 8, o & 255, n], 4); out.push(...r.slice(4, 4 + n)); }
-  return out;
-}
+const readMacroBytes = () => readBlock(0x0E, macros.size);
 async function readMacros() {
   const count = (await send([0x0C], 1))[1], s = await send([0x0D], 1); macros.size = s[1] << 8 | s[2];
   macros.stored = decodeMacros(await readMacroBytes(), count); macros.list = clone(macros.stored);

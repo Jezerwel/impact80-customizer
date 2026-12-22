@@ -1,0 +1,9 @@
+[package]
+name = "dlltool"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+ar_archive_writer = "0.5.5"
+
+[workspace]

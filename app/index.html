@@ -30,18 +30,19 @@
     <header><h2>Lighting</h2>
       <button id="revert">Discard changes</button><button id="save" class="main">Save to keyboard</button></header>
     <p id="cover" class="note" hidden></p>
+    <div class="stage" id="stage"><div class="board" id="preview"></div></div>
+    <div class="dots" id="looks" role="group" aria-label="Your Impact 80 version"></div>
     <div class="row" id="presets"></div>
-    <div class="board" id="preview"></div>
-    <div class="seg" id="zone" role="group" aria-label="Lighting area"></div>
     <div class="two">
-      <div>
+      <div class="card">
+        <div class="seg" id="zone" role="group" aria-label="Lighting area"></div>
         <label>Effect<select id="fx"></select></label>
         <div id="motion">
           <label><span>Brightness <output id="brightv"></output></span><input type="range" id="bright" min="0" max="160"></label>
           <label><span>Speed <output id="speedv"></output></span><input type="range" id="speed" min="0"></label>
         </div>
       </div>
-      <div id="color"></div>
+      <div class="card" id="color"></div>
     </div>
   </section>
 
@@ -67,7 +68,7 @@
         <fieldset id="s-zones"><legend>Lights to use</legend></fieldset>
       </div>
     </div>
-    <label class="check"><input type="checkbox" id="resume"> Start the last effect again when the app opens</label>
+    <label class="check"><input type="checkbox" class="switch" id="resume"> Start the last effect again when the app opens</label>
   </section>
 
   <section id="auto" hidden>
@@ -75,14 +76,14 @@
     <p id="now" class="note"></p>
     <div class="two">
       <div class="card">
-        <label class="check big"><input type="checkbox" id="rules-on"> Preset for each app</label>
+        <label class="check big"><input type="checkbox" class="switch" id="rules-on"> Preset for each app</label>
         <p>Lights change when you switch to one of these apps.</p>
         <div id="rules"></div>
         <form class="row" id="rule-form"><input type="text" id="rule-app" list="apps" placeholder="App name, like chrome" aria-label="App name" autocomplete="off" spellcheck="false"><datalist id="apps"></datalist>
           <select id="rule-preset" aria-label="Preset"></select><button>Add</button></form>
       </div>
       <div class="card">
-        <label class="check big"><input type="checkbox" id="night-on"> Dim at night</label>
+        <label class="check big"><input type="checkbox" class="switch" id="night-on"> Dim at night</label>
         <div class="row"><label>From<input type="time" id="night-from"></label><label>To<input type="time" id="night-to"></label></div>
         <label><span>Brightness at night <output id="night-levelv"></output></span><input type="range" id="night-level" min="0" max="100" step="5"></label>
         <p>Full brightness returns while this window is in front.</p>
@@ -94,7 +95,7 @@
         <p>Music sync and screen match keep the lights on while you are idle.</p>
       </div>
       <div class="card">
-        <label class="check big"><input type="checkbox" id="mic-on"> Show when the microphone is muted</label>
+        <label class="check big"><input type="checkbox" class="switch" id="mic-on"> Show when the microphone is muted</label>
         <p>Works with the Windows mute. Mute buttons inside apps such as Discord are not visible to it.</p>
         <div class="row"><label>Light<select id="mic-zone"></select></label><label>Color<input type="color" id="mic-color"></label></div>
       </div>
@@ -110,7 +111,7 @@
   <section id="map" hidden>
     <header><h2>Keys</h2><button id="undo">Undo</button></header>
     <div class="seg" id="layers" role="group" aria-label="Layer"></div>
-    <div class="board" id="board"></div>
+    <div class="stage" id="map-stage"><div class="board" id="board"></div></div>
     <p id="hint">Select a key to change it. Key changes are stored on the keyboard right away.</p>
     <div id="picker" hidden>
       <header><h3 id="picked"></h3><button id="capture">Press a key to assign</button><input id="search" type="search" placeholder="Search keys" aria-label="Search keys"></header>
@@ -140,15 +141,15 @@
   <section id="test" hidden>
     <header><h2>Key test</h2><button id="test-reset">Reset</button><button id="test-go" class="main"></button></header>
     <p id="test-text"></p>
-    <div class="board" id="tester"></div>
+    <div class="stage" id="test-stage"><div class="board" id="tester"></div></div>
     <div id="test-bad"></div>
   </section>
 
   <section id="settings" hidden>
     <header><h2>Settings</h2></header>
     <div class="card narrow">
-      <label class="check"><input type="checkbox" id="login"> Start with Windows, in the tray</label>
-      <label class="check"><input type="checkbox" id="to-tray"> Keep running in the tray when I close the window</label>
+      <label class="check"><input type="checkbox" class="switch" id="login"> Start with Windows, in the tray</label>
+      <label class="check"><input type="checkbox" class="switch" id="to-tray"> Keep running in the tray when I close the window</label>
     </div>
     <div class="card narrow">
       <h3>Backup</h3>
@@ -163,12 +164,15 @@
 <dialog id="ask"><form method="dialog"><label><span id="ask-title"></span><input type="text" id="ask-value" maxlength="24" autocomplete="off"></label>
   <div class="row"><button value="ok" class="main">Save</button><button value="" formnovalidate>Cancel</button></div></form></dialog>
 
+<script src="js/shared.js"></script>
 <script src="js/device.js"></script>
 <script src="js/tables.js"></script>
+<script src="js/board3d.js"></script>
 <script src="js/lights.js"></script>
 <script src="js/live.js"></script>
 <script src="js/auto.js"></script>
 <script src="js/macros.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/boot.js"></script>
 </body>
 </html>
