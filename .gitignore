@@ -1,0 +1,8 @@
+node_modules/
+dist/
+target/
+*.exe
+tests/*.png
+tests/*.wav
+tests/bench-*.json
+tests/data/

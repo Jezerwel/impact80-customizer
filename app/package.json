@@ -1,0 +1,23 @@
+{
+  "name": "impact80-customizer",
+  "productName": "Impact 80 customizer",
+  "version": "2.0.0",
+  "description": "Lighting, keys, macros and live effects for the PMOKEY Impact 80 on VIA firmware",
+  "author": "Impact 80 customizer",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "helper": "%WINDIR%\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe /nologo /target:winexe /optimize+ /out:helper.exe helper.cs",
+    "build": "npm run helper && electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "local.impact80.customizer",
+    "files": ["main.js", "preload.js", "index.html", "style.css", "js/*.js", "icon.png"],
+    "extraResources": ["helper.exe"],
+    "electronLanguages": ["en-US"],
+    "compression": "normal",
+    "win": { "icon": "icon.png" },
+    "nsis": { "oneClick": true, "perMachine": false, "artifactName": "Impact80-Customizer-Setup.exe", "shortcutName": "Impact 80 customizer" }
+  }
+}

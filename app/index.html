@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Impact 80 customizer</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav id="nav" aria-label="Pages">
+  <h1>Impact 80</h1>
+  <button data-page="light">Lighting</button>
+  <button data-page="live">Live effects</button>
+  <button data-page="auto">Automation</button>
+  <button data-page="map">Keys</button>
+  <button data-page="macro">Macros</button>
+  <button data-page="test">Key test</button>
+  <button data-page="settings">Settings</button>
+  <p id="conn">Not connected</p>
+</nav>
+
+<main>
+  <section id="intro">
+    <h2>Connect your keyboard</h2>
+    <p>Plug the Impact 80 in with its USB cable and set it to USB mode. It connects by itself.</p>
+    <button id="connect" class="main">Try again</button>
+  </section>
+
+  <section id="light" hidden>
+    <header><h2>Lighting</h2>
+      <button id="revert">Discard changes</button><button id="save" class="main">Save to keyboard</button></header>
+    <p id="cover" class="note" hidden></p>
+    <div class="row" id="presets"></div>
+    <div class="board" id="preview"></div>
+    <div class="seg" id="zone" role="group" aria-label="Lighting area"></div>
+    <div class="two">
+      <div>
+        <label>Effect<select id="fx"></select></label>
+        <div id="motion">
+          <label><span>Brightness <output id="brightv"></output></span><input type="range" id="bright" min="0" max="160"></label>
+          <label><span>Speed <output id="speedv"></output></span><input type="range" id="speed" min="0"></label>
+        </div>
+      </div>
+      <div id="color"></div>
+    </div>
+  </section>
+
+  <section id="live" hidden>
+    <header><h2>Live effects</h2></header>
+    <p>Your own lighting comes back when you stop an effect. You can close the window, and the effect keeps running.</p>
+    <div class="two">
+      <div class="card">
+        <header><h3>Music sync</h3><button id="music-go" class="main"></button></header>
+        <div class="meter"><i id="meter"></i></div>
+        <label>Sound from<select id="m-source"><option value="pc">This PC</option><option value="mic">Microphone</option></select></label>
+        <label>Style<select id="m-style"><option value="pulse">Pulse with the bass</option><option value="split">Bass on keys, treble on logo and side</option><option value="beat">New color on every beat</option><option value="flow">Color follows the melody</option></select></label>
+        <label id="m-color-row">Color<select id="m-color"><option value="keep">My lighting colors</option><option value="pitch">Change with pitch</option><option value="cycle">Cycle slowly</option></select></label>
+        <label><span>Sensitivity <output id="m-gainv"></output></span><input type="range" id="m-gain" min="1" max="10"></label>
+        <label><span>Lowest brightness <output id="m-floorv"></output></span><input type="range" id="m-floor" min="0" max="100"></label>
+        <fieldset id="m-zones"><legend>Lights to use</legend></fieldset>
+      </div>
+      <div class="card">
+        <header><h3>Screen match</h3><button id="screen-go" class="main"></button></header>
+        <div class="swatch" id="screen-color"></div>
+        <p>The lights take the main color of your primary screen.</p>
+        <label>Brightness<select id="s-bright"><option value="keep">Keep my brightness</option><option value="follow">Follow the screen</option></select></label>
+        <fieldset id="s-zones"><legend>Lights to use</legend></fieldset>
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" id="resume"> Start the last effect again when the app opens</label>
+  </section>
+
+  <section id="auto" hidden>
+    <header><h2>Automation</h2></header>
+    <p id="now" class="note"></p>
+    <div class="two">
+      <div class="card">
+        <label class="check big"><input type="checkbox" id="rules-on"> Preset for each app</label>
+        <p>Lights change when you switch to one of these apps.</p>
+        <div id="rules"></div>
+        <form class="row" id="rule-form"><input type="text" id="rule-app" list="apps" placeholder="App name, like chrome" aria-label="App name" autocomplete="off" spellcheck="false"><datalist id="apps"></datalist>
+          <select id="rule-preset" aria-label="Preset"></select><button>Add</button></form>
+      </div>
+      <div class="card">
+        <label class="check big"><input type="checkbox" id="night-on"> Dim at night</label>
+        <div class="row"><label>From<input type="time" id="night-from"></label><label>To<input type="time" id="night-to"></label></div>
+        <label><span>Brightness at night <output id="night-levelv"></output></span><input type="range" id="night-level" min="0" max="100" step="5"></label>
+        <p>Full brightness returns while this window is in front.</p>
+      </div>
+      <div class="card">
+        <h3>Lights off when you are away</h3>
+        <label class="check"><input type="checkbox" id="away-lock"> When the PC is locked</label>
+        <label class="check"><input type="checkbox" id="away-idle"> After <input type="number" id="away-min" min="1" max="240" aria-label="Minutes without input"> minutes without input</label>
+        <p>Music sync and screen match keep the lights on while you are idle.</p>
+      </div>
+      <div class="card">
+        <label class="check big"><input type="checkbox" id="mic-on"> Show when the microphone is muted</label>
+        <p>Works with the Windows mute. Mute buttons inside apps such as Discord are not visible to it.</p>
+        <div class="row"><label>Light<select id="mic-zone"></select></label><label>Color<input type="color" id="mic-color"></label></div>
+      </div>
+      <div class="card">
+        <h3>Timer</h3>
+        <p>All lights flash when the time is up.</p>
+        <div class="row"><label>Minutes<input type="number" id="t-min" min="1" max="600"></label><label>Color<input type="color" id="t-color"></label></div>
+        <div class="row"><button id="t-go" class="main"></button><button id="t-try">Show the flash</button><output id="t-left"></output></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="map" hidden>
+    <header><h2>Keys</h2><button id="undo">Undo</button></header>
+    <div class="seg" id="layers" role="group" aria-label="Layer"></div>
+    <div class="board" id="board"></div>
+    <p id="hint">Select a key to change it. Key changes are stored on the keyboard right away.</p>
+    <div id="picker" hidden>
+      <header><h3 id="picked"></h3><button id="capture">Press a key to assign</button><input id="search" type="search" placeholder="Search keys" aria-label="Search keys"></header>
+      <div class="row" id="groups"></div>
+      <div class="row" id="mods"></div>
+      <div id="keys"></div>
+    </div>
+  </section>
+
+  <section id="macro" hidden>
+    <header><h2>Macros</h2><button id="mac-revert">Discard changes</button><button id="mac-save" class="main">Save to keyboard</button></header>
+    <p id="mac-size"></p>
+    <div class="macro">
+      <div id="mac-list"></div>
+      <div>
+        <header><h3 id="mac-name"></h3><button id="mac-key">Put on a key</button><button id="mac-clear">Clear</button></header>
+        <div id="mac-steps"></div>
+        <div class="row"><button id="mac-rec" class="main">Record keys</button><label class="check"><input type="checkbox" id="mac-timing"> Keep my timing</label></div>
+        <form class="row" id="mac-text-form"><input type="text" id="mac-text" placeholder="Text to type" aria-label="Text to type" autocomplete="off"><button>Add text</button></form>
+        <form class="row" id="mac-tap-form"><select id="mac-tap" aria-label="Key"></select><button>Add key</button></form>
+        <form class="row" id="mac-wait-form"><input type="number" id="mac-wait" min="1" max="9999" value="100" aria-label="Wait in milliseconds"><button>Add wait (ms)</button></form>
+        <p>New steps go after the selected step, or at the end. Text is typed as on a US keyboard layout. Anyone using the keyboard can play a macro, so do not store passwords.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="test" hidden>
+    <header><h2>Key test</h2><button id="test-reset">Reset</button><button id="test-go" class="main"></button></header>
+    <p id="test-text"></p>
+    <div class="board" id="tester"></div>
+    <div id="test-bad"></div>
+  </section>
+
+  <section id="settings" hidden>
+    <header><h2>Settings</h2></header>
+    <div class="card narrow">
+      <label class="check"><input type="checkbox" id="login"> Start with Windows, in the tray</label>
+      <label class="check"><input type="checkbox" id="to-tray"> Keep running in the tray when I close the window</label>
+    </div>
+    <div class="card narrow">
+      <h3>Backup</h3>
+      <p>Includes your keys, lighting, macros, presets and automation.</p>
+      <div class="row"><button id="backup">Back up</button><button id="restore">Restore</button><input id="file" type="file" accept=".json" hidden></div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" role="status"><span></span><button hidden>Undo</button></div>
+
+<dialog id="ask"><form method="dialog"><label><span id="ask-title"></span><input type="text" id="ask-value" maxlength="24" autocomplete="off"></label>
+  <div class="row"><button value="ok" class="main">Save</button><button value="" formnovalidate>Cancel</button></div></form></dialog>
+
+<script src="js/device.js"></script>
+<script src="js/tables.js"></script>
+<script src="js/lights.js"></script>
+<script src="js/live.js"></script>
+<script src="js/auto.js"></script>
+<script src="js/macros.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
