@@ -1,40 +1,110 @@
+<div align="center">
+
+<img src="app/icon.png" width="96" alt="">
+
 # Impact 80 customizer
 
-A Windows app for the PMOKEY / WOBKEY Impact 80 keyboard running its VIA firmware, connected by USB.
+Lighting, keys, macros and live effects for the PMOKEY / WOBKEY Impact 80 keyboard, in one Windows app.
 
-- Lighting for the backlight, logo and side lights, with presets
-- Music sync and screen color match
-- Automation: a preset per app, night dimming, lights off when away, a muted-microphone light, a timer
-- Key remapping on all four layers, with undo
-- Macro recorder and editor
-- Key test for dead or double-typing switches
-- Backup and restore
+[Features](#features) · [Get started](#get-started) · [Safety](#what-it-writes-to-your-keyboard) · [Development](#development)
 
-Effects and automation only change the lights temporarily. Your own lighting comes back when they end, and only "Save to keyboard" writes lighting to the keyboard's permanent memory.
+<br>
 
-This is an unofficial project. It supports only the Impact 80 (USB ID 36B0:309F) with VIA protocol 12.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/lighting-dark.png">
+  <img src="docs/lighting-light.png" alt="The Lighting page: a picture of the keyboard in its current colors, with presets, effect, brightness, speed and a color picker">
+</picture>
 
-## Build
+</div>
 
-Needs Node.js, and Windows for the small C# helper.
+## Features
+
+### Lights that follow your music and screen
+
+Music sync listens to the sound of your PC or your microphone. The bass can drive the keys while the treble drives the logo and side lights. Screen match gives the keyboard the main color of your display. Both keep running when you close the window.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/live-effects-dark.png">
+  <img src="docs/live-effects-light.png" alt="The Live effects page with music sync running">
+</picture>
+
+### Lighting that changes by itself
+
+Give each app its own preset, dim the lights at night, and turn them off when you lock the PC. The logo can turn red while your microphone is muted, and a timer flashes every light when it ends.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/automation-dark.png">
+  <img src="docs/automation-light.png" alt="The Automation page: presets per app, night dimming, lights off when away, microphone light and timer">
+</picture>
+
+### Any key, on every layer
+
+Change any key on the Windows, Mac and Fn layers. Pick from the list, search, or press the key you want. Each change is stored on the keyboard right away and can be undone.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/keys-dark.png">
+  <img src="docs/keys-light.png" alt="The Keys page with Backspace selected and the media keys to choose from">
+</picture>
+
+### Macros
+
+Record keystrokes with or without your timing, or build a macro from text, keys and waits. All 16 macros are stored on the keyboard, so they also work on other computers.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/macros-dark.png">
+  <img src="docs/macros-light.png" alt="The Macros page showing the steps of the first macro">
+</picture>
+
+### And also
+
+- **Key test** finds keys that do not respond or that type twice from one press.
+- **Presets** store the backlight, logo and side lights together.
+- **Backup** saves your keys, lighting, macros and automation to one file, and restores them.
+- **Light and dark** themes follow Windows.
+
+## Get started
+
+You need Windows and an Impact 80 with its **VIA firmware**, connected by USB cable and set to USB mode. Wireless modes cannot be configured.
+
+There is no ready-made download yet, so build the installer with [Node.js](https://nodejs.org):
 
 ```powershell
-cd app
+git clone https://github.com/Jezerwel/impact80-customizer.git
+cd impact80-customizer/app
 npm install
 npm run build
 ```
 
-The installer is written to `app/dist`. It is not signed, so Windows may show a warning.
+Then run `app/dist/Impact80-Customizer-Setup.exe`. The installer is not signed, so Windows may show a warning.
 
-## Tests
+## What it writes to your keyboard
 
-The tests drive the built app on a real, connected keyboard. They put the lighting, keys and macros back afterwards, but `lights.mjs` also saves the current lighting to the keyboard, and `features.mjs` ends with an empty macro memory, so back up first.
+| You do this | What happens on the keyboard |
+| --- | --- |
+| Change a color or run an effect | Temporary. Nothing is stored until you choose **Save to keyboard**. |
+| Stop an effect, or quit the app | Your own lighting comes back, even if the app was closed by force and opened again. |
+| Change a key | Stored right away. **Undo** reverses it. |
+| Save macros | Stored, then read back and compared. |
+
+The app never sends the reset or firmware-update commands. It only talks to the Impact 80 (USB ID `36B0:309F`, VIA protocol 12).
+
+## Development
+
+| Folder | Contents |
+| --- | --- |
+| `app/` | The Electron app. `app/js/` holds the interface, the lighting engine and the keyboard connection. |
+| `tests/` | Checks and a speed test that drive the built app on a real keyboard. |
+| `impact80.html` | An earlier single-page version for Chrome and Edge. No installation needed. |
+
+> [!WARNING]
+> The tests use your real keyboard. They restore your lighting and keys, but they also save the current lighting and leave the macro memory empty. Make a backup first.
 
 ```powershell
 node tests/beat.cjs tests/beat.wav
 node tests/lights.mjs "app/dist/win-unpacked/Impact 80 customizer.exe" --test-run tests/data
 node tests/features.mjs "app/dist/win-unpacked/Impact 80 customizer.exe" --test-run tests/data
-node tests/bench.mjs electron "app/dist/win-unpacked/Impact 80 customizer.exe" tests/data
 ```
 
-`impact80.html` is an earlier single-page version that runs in Chrome or Edge without installing anything. `test-bridge.ps1` serves that page for testing.
+## About
+
+This is an unofficial project, not made or endorsed by PMOKEY, WOBKEY or VIA. The screenshots show sample data.
