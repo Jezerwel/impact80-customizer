@@ -70,17 +70,7 @@ Record keystrokes with or without your timing, or build a macro from text, keys 
 
 You need Windows and an Impact 80 with its **VIA firmware**, connected by USB cable and set to USB mode. Wireless modes cannot be configured.
 
-There is no ready-made download yet, so build the installer with [Rust](https://rust-lang.org/tools/install) and [Node.js](https://nodejs.org). No C++ build tools are needed.
-
-```powershell
-git clone https://github.com/Jezerwel/impact80-customizer.git
-cd impact80-customizer/app
-npm ci
-../rust/build.ps1 -Installer
-```
-
-Then run `rust/dist/Impact80-Customizer-Setup.exe`. The installer is not signed, so Windows may show a warning. It replaces version 2 and uses the same settings.
-
+**[Download the installer](https://github.com/Jezerwel/impact80-customizer/releases/latest/download/Impact80-Customizer-Setup.exe)** (1 MB) and run it. It is not signed, so Windows may show a warning. It replaces version 2 and uses the same settings.
 Overlay programs such as RivaTuner Statistics Server (part of MSI Afterburner) can crash the browser engine that draws the window. The app reopens its page when that happens, and your lights keep running. Only macro steps you had not saved are lost.
 
 ## What it writes to your keyboard
@@ -112,14 +102,27 @@ Version 2 was built with Electron, version 3 with Rust. Both show the same inter
 
 Times are medians. Memory is the private memory of all the app's processes. A color change takes 2 ms in both because the USB connection to the keyboard sets that limit. The Rust version opens slightly slower and needs about as much memory while its window is open, because Windows' own browser engine draws the window. One minute after you close the window, that engine is unloaded and only the small Rust program keeps running.
 
-## Development
+## Build it yourself
 
+You need [Rust](https://rust-lang.org/tools/install) and [Node.js](https://nodejs.org), which is used only to make the installer. No C++ build tools are needed.
+
+```powershell
+git clone https://github.com/Jezerwel/impact80-customizer.git
+cd impact80-customizer/rust
+npm ci
+./build.ps1 -Installer
+```
+
+The installer is then `rust/dist/Impact80-Customizer-Setup.exe`.
+
+## Development
 | Folder | Contents |
 | --- | --- |
-| `rust/` | The app: keyboard connection, lighting engine, music and screen capture, tray and window. |
-| `app/` | The interface, in `app/js/` and `app/style.css`, and the earlier Electron version that also uses it. |
+| `rust/` | The program: keyboard connection, lighting engine, music and screen capture, tray and window. |
+| `app/` | The interface, which is built into the program. |
 | `tests/` | Checks and a speed test that drive the built app on a real keyboard. |
-| `impact80.html` | An earlier single-page version for Chrome and Edge. No installation needed. |
+
+The earlier JavaScript versions (Electron and a single web page) are deprecated and kept on the [`legacy-js`](https://github.com/Jezerwel/impact80-customizer/tree/legacy-js) branch.
 
 > [!WARNING]
 > The tests use your real keyboard. They restore your lighting and keys, but they also save the current lighting and leave the macro memory empty. Make a backup first.

@@ -22,24 +22,21 @@ use wry::{WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows, WebView
 /// Requests to the window thread.
 pub enum Ui { Js(String), Show, Reveal, Hide, Resting, Keep(bool), Failed(u32), Quit }
 
-/// The interface is shared with the Electron version; engine.js and boot.js connect it to this program instead.
+/// The interface in app/ is built into the program.
 fn page(path: &str) -> Option<(Cow<'static, [u8]>, &'static str)> {
     let text = |s: &'static str| Cow::Borrowed(s.as_bytes());
     let js = "text/javascript; charset=utf-8";
     Some(match path {
-        "/index.html" => {
-            let html = include_str!("../../app/index.html");
-            let html = ["lights", "live", "auto"].iter().fold(html.to_string(), |h, f| h.replace(&format!("<script src=\"js/{f}.js\"></script>"), ""));
-            (html.into_bytes().into(), "text/html; charset=utf-8")
-        }
+        "/index.html" => (text(include_str!("../../app/index.html")), "text/html; charset=utf-8"),
+
         "/style.css" => (text(include_str!("../../app/style.css")), "text/css; charset=utf-8"),
         "/js/shared.js" => (text(include_str!("../../app/js/shared.js")), js),
         "/js/board3d.js" => (text(include_str!("../../app/js/board3d.js")), js),
         "/js/tables.js" => (text(include_str!("../../app/js/tables.js")), js),
         "/js/macros.js" => (text(include_str!("../../app/js/macros.js")), js),
         "/js/ui.js" => (text(include_str!("../../app/js/ui.js")), js),
-        "/js/device.js" => (text(include_str!("../ui/engine.js")), js),
-        "/js/boot.js" => (text(include_str!("../ui/boot.js")), js),
+        "/js/engine.js" => (text(include_str!("../../app/js/engine.js")), js),
+        "/js/boot.js" => (text(include_str!("../../app/js/boot.js")), js),
         "/favicon.ico" => (Cow::Borrowed(include_bytes!("../../app/icon.png")), "image/png"),
         _ => return None,
     })

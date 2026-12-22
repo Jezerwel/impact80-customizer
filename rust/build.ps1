@@ -10,7 +10,7 @@ function Run($what) { & $what; if ($LASTEXITCODE) { throw "A build step failed w
 $cargo = Get-Command cargo -ErrorAction SilentlyContinue
 if (-not $cargo) { $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"; $cargo = Get-Command cargo -ErrorAction SilentlyContinue }
 if (-not $cargo) { throw 'Rust is missing. Install it from https://rust-lang.org/tools/install and run this again.' }
-if ($Installer -and -not (Test-Path "$PSScriptRoot\..\app\node_modules")) { throw 'Run "npm ci" in the app folder first.' }
+if (-not (Test-Path "$PSScriptRoot\node_modules")) { throw 'Run "npm ci" in the rust folder first.' }
 
 Push-Location $PSScriptRoot
 try {
@@ -21,8 +21,9 @@ try {
     $env:PATH = "$rust\lib\rustlib\x86_64-pc-windows-gnu\bin\self-contained;$env:PATH"
     $env:RUSTFLAGS = $null
     Run { cargo build --release --manifest-path dlltool\Cargo.toml --target-dir "$target\dlltool" }
+    # Rust puts source paths into the program, so the last flag keeps the name of your user folder out of it.
     # Cargo splits this variable on a special character, so folders with spaces are fine.
-    $env:CARGO_ENCODED_RUSTFLAGS = "-Cdlltool=$target\dlltool\release\dlltool.exe", "-Clinker=$linker", '-Clinker-flavor=ld' -join [char]0x1f
+    $env:CARGO_ENCODED_RUSTFLAGS = "-Cdlltool=$target\dlltool\release\dlltool.exe", "-Clinker=$linker", '-Clinker-flavor=ld', "--remap-path-prefix=$env:USERPROFILE=~" -join [char]0x1f
     Run { cargo build --release }
 
     Remove-Item dist\app -Recurse -Force -ErrorAction SilentlyContinue
@@ -31,6 +32,6 @@ try {
     $loader = Get-ChildItem "$target\release\build" -Recurse -Filter WebView2Loader.dll | Where-Object { $_.Directory.Name -eq 'x64' } | Select-Object -First 1
     Copy-Item $loader.FullName dist\app
     Run { node label.mjs 'dist\app\Impact 80 customizer.exe' }
-    if ($Installer) { Run { node "$PSScriptRoot\..\app\node_modules\electron-builder\cli.js" --win nsis --x64 --prepackaged dist\app --publish never } }
+    if ($Installer) { Run { node "node_modules\electron-builder\cli.js" --win nsis --x64 --prepackaged dist\app --publish never } }
 }
 finally { Pop-Location }

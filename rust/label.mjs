@@ -1,6 +1,6 @@
 // Gives the program its icon, name and version, which Rust alone cannot do without a resource compiler.
 import fs from 'node:fs'; import { createRequire } from 'node:module';
-const require = createRequire(new URL('../app/package.json', import.meta.url)), ResEdit = require('resedit');
+const ResEdit = createRequire(import.meta.url)('resedit');
 const file = process.argv[2], version = fs.readFileSync(new URL('Cargo.toml', import.meta.url), 'utf8').match(/^version = "(\d+)\.(\d+)\.(\d+)"/m).slice(1).map(Number);
 if (JSON.parse(fs.readFileSync(new URL('package.json', import.meta.url))).version !== version.join('.')) throw new Error('Cargo.toml and package.json have different versions');
 const exe = ResEdit.NtExecutable.from(fs.readFileSync(file)), res = ResEdit.NtExecutableResource.from(exe);

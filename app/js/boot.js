@@ -1,39 +1,36 @@
-/* Start-up: finds the keyboard, loads the settings and answers the main program. */
-async function open(d) {
-  if (dev) return;
+/* Start-up: loads the settings, then follows the keyboard's connection as the Rust program reports it. */
+let linking = false, lastProblem = '';
+async function link(s) {
+  if (s.problem && s.problem !== lastProblem) say('Could not connect: ' + s.problem);
+  lastProblem = s.problem;
+  if (!s.connected) { if (dev) { dev = null; lights.sent = null; connected(false, 'Not connected'); } return; }
+  if (dev || linking) return;
+  linking = true;
   try {
     $('conn').textContent = 'Reading keyboard';
-    if (!d.opened) await d.open();
-    dev = d; d.addEventListener('inputreport', onReport);
-    const v = await send([1], 1);
-    if ((v[1] << 8 | v[2]) !== 12) throw new Error('This keyboard firmware is not supported');
-    map = await readMap(); undo = []; sel = null; await readMacros();
-    await lights.attach(); connected(true, 'Connected');
-  } catch (e) { d.removeEventListener('inputreport', onReport); dev = null; lights.sent = null; connected(false, 'Not connected'); say('Could not connect: ' + e.message); }
+    dev = {};
+    macros.size = s.macros[1];
+    const [keys, bytes] = await Promise.all([readMap(), readMacroBytes()]);
+    map = keys; undo = []; sel = null;
+    macros.stored = decodeMacros(bytes, s.macros[0]); macros.list = clone(macros.stored);
+    lights.sent = {}; connected(true, 'Connected');
+  } catch (e) { dev = null; lights.sent = null; connected(false, 'Not connected'); say('Could not connect: ' + e.message); }
+  finally { linking = false; }
 }
-async function find() { const d = (await navigator.hid.getDevices()).find(usable); if (d) await open(d); return !!d; }
-$('connect').onclick = async () => {
-  if (await find()) return;
-  const d = (await navigator.hid.requestDevice({ filters: [{ vendorId: VID, productId: PID, usagePage: 0xFF60, usage: 0x61 }] }).catch(() => [])).find(usable);
-  if (d) open(d); else say('The keyboard was not found. Check the cable and USB mode.');
-};
-navigator.hid.addEventListener('disconnect', e => { if (e.device === dev) { dev.removeEventListener('inputreport', onReport); dev = null; lights.sent = null; connected(false, 'Not connected'); } });
-navigator.hid.addEventListener('connect', e => { if (usable(e.device)) open(e.device); });
+$('connect').onclick = async () => { await call('connect'); setTimeout(() => { if (!dev) say('The keyboard was not found. Check the cable and USB mode.'); }, 300); };
 lights.onchange = drawLight;
-addEventListener('focus', () => { auto.tick(); lights.check = true; lights.kick().catch(() => {}); });
-addEventListener('blur', () => auto.tick());
+addEventListener('focus', () => call('focus', true));
+addEventListener('blur', () => call('focus', false));
+document.addEventListener('visibilitychange', () => auto.watch());
 
 (async () => {
-  cfg = mergeSettings(await host.load()); if (!goodSettings(cfg)) cfg = { ...clone(DEFAULTS), base: goodLight(cfg.base) ? cfg.base : null, covering: cfg.covering === true };
-  host.on(async (type, value) => {
-    if (type === 'preset') usePreset(value);
-    else if (type === 'live-stop') live.stop();
-    else if (type === 'told-tray') { cfg.toldTray = true; persist(); }
-    else if (type === 'quit') { await live.stop(true); await lights.release().catch(() => {}); await persistNow(); host.quitReady(); }
-    else auto.event(type, value);
-  });
+  const early = listeners.state; let state; listeners.state = s => { state = s; };
+  const loaded = await call('load');
+  cfg = mergeSettings(loaded); if (!goodSettings(cfg)) cfg = { ...clone(DEFAULTS), base: goodLight(cfg.base) ? cfg.base : null, covering: cfg.covering === true };
+  await persist();
+  listeners.state = early; if (state) early(state);
+  if (!dev) go('light');
+  post('ready');
+  if (document.hasFocus()) call('focus', true);
   $('login').checked = await host.login();
-  const resume = cfg.live.resume && cfg.live.mode; cfg.live.mode = 'off';
-  go('light'); auto.watch(false); await find(); auto.tick();
-  if (resume && resume !== 'off') host.live(resume);
 })();
